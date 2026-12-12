@@ -338,6 +338,14 @@ function params() {
   const q = new URLSearchParams(location.search);
   return [q.get("user") || "Cesar-Duque", q.get("compare") || ""];
 }
+const host = import.meta.env.VITE_AUTH_ORIGIN;
+const remoteLogin =
+  host &&
+  new URL(host).protocol === "https:" &&
+  new URL(host).origin !== location.origin
+    ? new URL("/gitpulse/?auth=login", new URL(host).origin)
+    : null;
+
 function App() {
   const [pt, setPT] = useState(() =>
     pref("pt", navigator.language.startsWith("pt")),
@@ -519,13 +527,7 @@ function App() {
               <button
                 type="button"
                 onClick={() => {
-                  const host = import.meta.env.VITE_AUTH_ORIGIN;
-                  if (
-                    host &&
-                    new URL(host).protocol === "https:" &&
-                    new URL(host).origin !== location.origin
-                  )
-                    location.assign(new URL("/gitpulse/?auth=login", host));
+                  if (remoteLogin) location.assign(remoteLogin);
                   else privateMode(true);
                 }}
               >
@@ -573,8 +575,11 @@ function App() {
     </Portuguese.Provider>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <MotionConfig reducedMotion="user">
-    <App />
-  </MotionConfig>,
-);
+if (remoteLogin && new URLSearchParams(location.search).get("auth") === "login")
+  location.replace(remoteLogin);
+else
+  createRoot(document.getElementById("root")!).render(
+    <MotionConfig reducedMotion="user">
+      <App />
+    </MotionConfig>,
+  );
