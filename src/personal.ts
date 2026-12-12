@@ -51,6 +51,8 @@ export async function loadPersonal(token: string, signal: AbortSignal) {
           private: isPrivate,
         } = r;
         repos.push({
+          fork: r.fork,
+          archived: r.archived,
           name,
           language,
           stargazers_count,

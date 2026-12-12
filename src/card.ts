@@ -1,5 +1,5 @@
 import { colors, type Profile } from "./api";
-export function download(p: Profile) {
+export function download(p: Profile, pt = false) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 630;
@@ -19,13 +19,21 @@ export function download(p: Profile) {
     c.fillText(value, x, y, max);
   }
   text("GitPulse", 70, 85, 36, "#92aeff");
-  text("PUBLIC GITHUB PROFILE", 825, 80, 22, "#b9c9ef");
+  text(
+    pt ? "PERFIL PÚBLICO GITHUB" : "PUBLIC GITHUB PROFILE",
+    825,
+    80,
+    22,
+    "#b9c9ef",
+  );
   text(p.user.name || p.user.login, 70, 205, 64);
   text("@" + p.user.login, 70, 265, 33, "#92aeff");
   [p.total, p.stars, p.forks, p.user.followers].forEach((n, i) => {
     text(n.toLocaleString(), 70 + i * 272, 395, 55, "white", 238);
     text(
-      ["Repositories", "Stars", "Forks", "Followers"][i],
+      (pt
+        ? ["Repositórios", "Estrelas", "Forks", "Seguidores"]
+        : ["Repositories", "Stars", "Forks", "Followers"])[i],
       70 + i * 272,
       443,
       26,
@@ -41,8 +49,9 @@ export function download(p: Profile) {
     x += w;
   });
   text(
-    p.languages.map((a) => a.name).join("   ·   ") ||
-      "github.com/" + p.user.login,
+    p.languages
+      .map((a) => (pt && a.name === "Other" ? "Outras" : a.name))
+      .join("   ·   ") || "github.com/" + p.user.login,
     70,
     580,
     26,

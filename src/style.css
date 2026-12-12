@@ -386,3 +386,324 @@ footer {
     padding: 0 6px;
   }
 }
+:root {
+  --surface: white;
+  --accent: #3459ee;
+  background: #f3f6fb;
+  color: #53627b;
+}
+:root.dark {
+  --surface: #131d33;
+  --accent: #91adff;
+}
+header .wrap {
+  height: 66px;
+}
+header button {
+  height: 36px;
+  font-size: 13px;
+}
+.logo i,
+.blue,
+.dark .blue {
+  background: linear-gradient(140deg, #365dff, #4c43d8);
+  box-shadow: 0 3px 8px #344fee24;
+}
+button,
+select {
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+button:hover,
+select:hover {
+  box-shadow: 0 3px 9px #29398415;
+  transform: translateY(-1px);
+}
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.profile {
+  position: relative;
+  isolation: isolate;
+  padding: 24px 28px;
+  border-radius: 20px;
+  background: linear-gradient(110deg, #0c1837, #1c3477 65%, #3150bb);
+  color: #c5d6ff;
+  overflow: hidden;
+}
+.profile:before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse at 85% 230%,
+    transparent 0 18px,
+    #9bbaff30 19px 20px,
+    transparent 21px 29px
+  );
+  mask-image: linear-gradient(90deg, transparent 25%, black);
+}
+.profile h1,
+.profile a {
+  color: white;
+}
+.profile b {
+  color: #aecaff;
+}
+.profile img {
+  border-color: #ffffff77;
+}
+.profile button,
+.dark .profile button {
+  background: #ffffff18;
+  border-color: #ffffff50;
+  color: white;
+  backdrop-filter: blur(6px);
+}
+form {
+  margin: 22px 0;
+  flex-wrap: wrap;
+}
+.filters,
+.insights {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.filters label,
+.filters button,
+select {
+  height: 38px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font:
+    500 14px "Segoe UI",
+    sans-serif;
+}
+.filters input {
+  font-size: 14px;
+}
+.filters label {
+  flex: 1 1 185px;
+}
+select {
+  cursor: pointer;
+  padding: 0 10px;
+  max-width: 210px;
+}
+.filters select {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+.insights {
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, #426bff0e, #ab71ff10);
+  border-radius: 16px;
+}
+.insights > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  flex: 1 1 170px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.insights svg {
+  color: var(--blue);
+}
+.insights b {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
+.charts section {
+  position: relative;
+}
+.trend {
+  position: absolute;
+  right: 17px;
+  top: 18px;
+  height: 31px;
+  font-size: 12px;
+  color: var(--blue);
+  background: var(--surface);
+  padding: 0 10px;
+}
+.timer {
+  font-variant-numeric: tabular-nums;
+}
+.stats section {
+  padding: 19px 21px;
+  box-shadow: 0 3px 8px #10204405;
+}
+.stats i {
+  color: #3559eb;
+}
+.row:hover {
+  background: #7393ff0c;
+}
+.row:not([href]) b {
+  color: inherit;
+}
+.skeleton {
+  height: 300px;
+  background: linear-gradient(
+    110deg,
+    var(--surface) 25%,
+    #8c9abc26 45%,
+    var(--surface) 65%
+  );
+  background-size: 250% 100%;
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  to {
+    background-position: 160% 0;
+  }
+}
+@media (max-width: 1100px) {
+  .stats section {
+    padding: 14px 10px;
+    gap: 10px;
+  }
+  form label {
+    flex-basis: 40%;
+  }
+}
+@media (max-width: 720px) {
+  .trend {
+    position: static;
+    display: inline-flex;
+    margin-top: 8px;
+  }
+  form label {
+    flex-basis: 100%;
+  }
+  form button {
+    flex: auto;
+  }
+  .filters > svg {
+    display: none;
+  }
+  .filters label {
+    flex-basis: 100%;
+  }
+  .profile {
+    padding: 18px;
+    gap: 13px;
+  }
+  .stats section {
+    font-size: 12px;
+  }
+  .stats i {
+    width: 30px;
+  }
+  .stats strong {
+    font-size: 21px;
+  }
+  .dashboard {
+    gap: 14px;
+  }
+  header .wrap {
+    height: 58px;
+  }
+  header button {
+    padding: 0 10px;
+  }
+  .logo {
+    font-size: 20px;
+  }
+  .insights {
+    padding: 14px;
+  }
+  .insights > div {
+    flex: 1 1 100%;
+  }
+  .profile h1 {
+    line-height: 1.25;
+  }
+}
+@media (max-width: 440px) {
+  .profile > div {
+    min-width: 60%;
+  }
+  .profile button {
+    width: 100%;
+  }
+  .stats section {
+    gap: 6px;
+    padding: 12px 6px;
+  }
+  .stats section i {
+    width: 26px;
+    height: 30px;
+  }
+  .stats svg {
+    width: 16px;
+  }
+  .logo i {
+    width: 30px;
+    height: 30px;
+  }
+  .filters select {
+    flex-basis: 40%;
+  }
+  .filters button {
+    width: 100%;
+  }
+  header a:last-child {
+    font-size: 12px;
+  }
+  header button {
+    margin-right: 6px;
+  }
+}
+@media (max-width: 360px) {
+  header a:last-child {
+    display: none;
+  }
+  .stats section {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root {
+  --teal: #087f72;
+}
+.dark {
+  --teal: #43dbc3;
+}
+@media (min-width: 981px) {
+  .pair .trend {
+    position: static;
+    display: inline-flex;
+    margin-top: 8px;
+  }
+}
+.dark .recharts-cartesian-axis-tick text {
+  fill: #afbed9;
+}
+.stats strong {
+  font-size: clamp(19px, 2vw, 29px);
+  overflow-wrap: anywhere;
+}
+.stats section > div {
+  min-width: 0;
+}

@@ -1,5 +1,7 @@
 export type Repo = {
   private?: boolean;
+  fork?: boolean;
+  archived?: boolean;
   name: string;
   language: string | null;
   stargazers_count: number;
