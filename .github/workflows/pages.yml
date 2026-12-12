@@ -20,7 +20,7 @@ jobs:
       - run: npm run build
         env:
           VITE_AUTH_ORIGIN: ${{ vars.GITPULSE_AUTH_ORIGIN }}
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
