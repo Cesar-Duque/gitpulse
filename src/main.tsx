@@ -349,7 +349,9 @@ function App() {
       ? "GitPulse · Análise do GitHub"
       : "GitPulse · GitHub analytics";
   }, [pt]);
-  const [personal, privateMode] = useState(false);
+  const [personal, privateMode] = useState(() =>
+    new URLSearchParams(location.search).has("auth"),
+  );
   const close = useCallback(() => privateMode(false), []);
   const [dark, theme] = useState(() =>
     pref("dark", window.matchMedia("(prefers-color-scheme: dark)").matches),
@@ -514,7 +516,19 @@ function App() {
                   </>
                 )}
               </button>
-              <button type="button" onClick={() => privateMode(true)}>
+              <button
+                type="button"
+                onClick={() => {
+                  const host = import.meta.env.VITE_AUTH_ORIGIN;
+                  if (
+                    host &&
+                    new URL(host).protocol === "https:" &&
+                    new URL(host).origin !== location.origin
+                  )
+                    location.assign(new URL("/gitpulse/?auth=login", host));
+                  else privateMode(true);
+                }}
+              >
                 <LockKeyhole />
                 {pt ? "Meus projetos" : "My repos"}
               </button>

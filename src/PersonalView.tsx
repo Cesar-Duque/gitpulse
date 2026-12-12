@@ -1,47 +1,16 @@
-import { useContext } from "react";
-import { Portuguese, message } from "./locale";
-import { remaining } from "./metrics";
-import { Eye, EyeOff } from "lucide-react";
-function SessionClock({ close }: { close: () => void }) {
-  const pt = useContext(Portuguese);
-  const [seconds, tick] = useState(300);
-  useEffect(() => {
-    const start = Date.now();
-    let last = start;
-    function check() {
-      const left = remaining(start, last, Date.now());
-      if (!left) {
-        close();
-        return;
-      }
-      tick(left);
-    }
-    function active() {
-      const now = Date.now();
-      if (remaining(start, last, now) > 0) last = now;
-      check();
-    }
-    const events = ["pointerdown", "keydown", "scroll"];
-    events.forEach((name) => window.addEventListener(name, active, true));
-    document.addEventListener("visibilitychange", check);
-    const timer = setInterval(check, 1000);
-    return () => {
-      clearInterval(timer);
-      events.forEach((name) => window.removeEventListener(name, active, true));
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, [close]);
-  return (
-    <b role="timer" className="timer">
-      {pt ? "Encerra em" : "Ends in"} {Math.floor(seconds / 60)}:
-      {String(seconds % 60).padStart(2, "0")}
-    </b>
-  );
-}
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LockKeyhole, X } from "lucide-react";
-import { loadPersonal } from "./personal";
+import { Portuguese } from "./locale";
+import { remaining } from "./metrics";
+import { Eye, EyeOff, LockKeyhole, X } from "lucide-react";
+import { loadPersonal, post } from "./personal";
 import { summarize, type Profile } from "./api";
 
 export function PersonalView({
@@ -52,23 +21,110 @@ export function PersonalView({
   render: (p: Profile, mask: boolean) => ReactNode;
 }) {
   const pt = useContext(Portuguese);
+  const [auth] = useState(() =>
+    new URLSearchParams(location.search).get("auth"),
+  );
+  const [tab] = useState(() =>
+    auth === "ok" && /^#[\w-]{43}$/.test(location.hash)
+      ? location.hash.slice(1)
+      : "",
+  );
   const [mask, hideNames] = useState(true);
   const [filter, choose] = useState("All");
   const [data, set] = useState<Awaited<ReturnType<typeof loadPersonal>>>();
-  const [error, fail] = useState(""),
-    [busy, wait] = useState(false);
+  const [error, fail] = useState(
+    auth === "denied"
+      ? "denied"
+      : auth && auth !== "login" && !tab
+        ? "failed"
+        : "",
+  );
+  const [busy, wait] = useState(!!tab);
+  const [seconds, tick] = useState(300);
   const controller = useRef<AbortController | null>(null);
+  const end = useCallback(() => {
+    controller.current?.abort();
+    if (tab) void post("logout", tab).catch(() => {});
+    close();
+  }, [close, tab]);
+  const refresh = useCallback(async () => {
+    controller.current?.abort();
+    const c = new AbortController();
+    controller.current = c;
+    wait(true);
+    try {
+      const result = await loadPersonal(tab, c.signal);
+      if (!c.signal.aborted) {
+        set(result);
+        tick(remaining(result.start, result.last, Date.now()));
+      }
+    } catch (e) {
+      if (!c.signal.aborted) {
+        set(undefined);
+        fail((e as Error).message === "401" ? "expired" : "failed");
+        void post("logout", tab).catch(() => {});
+      }
+    } finally {
+      if (!c.signal.aborted) wait(false);
+    }
+  }, [tab]);
   useEffect(() => {
-    const hide = () => flushSync(close);
+    if (auth) history.replaceState(null, "", location.pathname);
+    if (tab) void refresh();
+    function hide() {
+      flushSync(end);
+    }
     window.addEventListener("pagehide", hide);
-    window.addEventListener("popstate", close);
-
+    window.addEventListener("popstate", end);
     return () => {
       controller.current?.abort();
       window.removeEventListener("pagehide", hide);
-      window.removeEventListener("popstate", close);
+      window.removeEventListener("popstate", end);
     };
-  }, [close]);
+  }, [auth, tab, end, refresh]);
+  useEffect(() => {
+    if (!data) return;
+    let last = data.last;
+    let stopped = false;
+    function check() {
+      const left = remaining(data!.start, last, Date.now());
+      if (!left) end();
+      else tick(left);
+    }
+    function active() {
+      const now = Date.now();
+      if (now - last < 15000 || !remaining(data!.start, last, now)) return;
+      last = now;
+      void post("activity", tab).catch(() => {
+        if (!stopped) end();
+      });
+    }
+    const events = ["pointerdown", "keydown", "scroll"];
+    events.forEach((e) => window.addEventListener(e, active, true));
+    const timer = setInterval(check, 1000);
+    const poll = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", check);
+      events.forEach((e) => window.removeEventListener(e, active, true));
+    };
+  }, [data, end, refresh, tab]);
+  async function login() {
+    const c = new AbortController();
+    controller.current = c;
+    wait(true);
+    try {
+      const { url } = await post("start", "", c.signal);
+      if (new URL(url).origin !== "https://github.com") throw Error();
+      if (!c.signal.aborted) location.assign(url);
+    } catch {
+      fail("failed");
+      wait(false);
+    }
+  }
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 my-6">
@@ -76,65 +132,59 @@ export function PersonalView({
           <LockKeyhole />
           {pt ? "Sessão privada" : "Private session"}
         </h2>
-        {data && <SessionClock close={close} />}
-        <button onClick={close}>
+        {data && (
+          <b role="timer" className="timer">
+            {pt ? "Encerra em" : "Ends in"} {Math.floor(seconds / 60)}:
+            {String(seconds % 60).padStart(2, "0")}
+          </b>
+        )}
+        <button onClick={end}>
           <X />
           {pt ? "Encerrar" : "End session"}
         </button>
       </div>
       {data ? (
         <>
-          <section className="mb-5" role="status">
+          <section className="mb-5">
             <h2>
-              {data.total - data.privateCount} {pt ? "públicos" : "public"} ·{" "}
-              {data.privateCount} {pt ? "privados" : "private"}
+              @{data.user.login} · {data.total - data.privateCount}{" "}
+              {pt ? "públicos" : "public"} · {data.privateCount}{" "}
+              {pt ? "privados" : "private"}
             </h2>
             <p>
-              {data.privateCount
-                ? pt
-                  ? "Apenas seus projetos acessíveis com este token."
-                  : "Only repositories owned by you and accessible to this token are counted."
-                : pt
-                  ? "O GitHub não retornou projetos privados para este token."
-                  : "GitHub returned no owned private repositories for this token."}
+              {pt
+                ? "Apenas repositórios da sua conta acessíveis ao GitPulse. Para incluir outros privados, instale ou configure o app e atualize a lista."
+                : "Only your own accessible repositories count. Install or configure the app and refresh to include more private repositories."}
             </p>
+            <div className="my-3 flex flex-wrap items-center gap-4">
+              <a
+                className="underline"
+                target="_blank"
+                rel="noreferrer"
+                href={
+                  "https://github.com/apps/" + data.slug + "/installations/new"
+                }
+              >
+                {pt ? "Selecionar repositórios" : "Select repositories"} ↗
+              </a>
+              <a
+                className="underline"
+                target="_blank"
+                rel="noreferrer"
+                href="https://github.com/settings/installations"
+              >
+                {pt ? "Gerenciar acesso" : "Manage access"} ↗
+              </a>
+              <button disabled={busy} onClick={refresh}>
+                {pt ? "Atualizar" : "Refresh"}
+              </button>
+            </div>
             <p>
               {pt
-                ? "Sessão de até 15 minutos, encerrada após 5 minutos sem interação. Compartilhamento e exportação desativados."
+                ? "Sessão de até 15 minutos ou 5 minutos sem interação. Compartilhamento e exportação desativados."
                 : "Session ends after 5 idle minutes or 15 minutes total. Sharing and export are disabled."}
             </p>
           </section>
-          {!data.privateCount && (
-            <section role="alert" className="mb-4">
-              <h2>
-                {pt ? "Verifique o acesso de" : "Check access for"} @
-                {data.user.login}
-              </h2>
-              <p>
-                {pt ? "Abra os" : "In"}{" "}
-                <a
-                  className="underline"
-                  target="_blank"
-                  rel="noreferrer"
-                  href="https://github.com/settings/personal-access-tokens"
-                >
-                  {pt ? "ajustes do token" : "token settings"}
-                </a>
-                {pt
-                  ? " e confira o proprietário, os repositórios selecionados e a permissão Metadata de leitura."
-                  : " and verify the resource owner, selected repositories and Metadata read access."}
-              </p>
-              <button
-                className="mt-3"
-                onClick={() => {
-                  choose("All");
-                  set(undefined);
-                }}
-              >
-                {pt ? "Usar outro token" : "Try another token"}
-              </button>
-            </section>
-          )}
           <div className="flex gap-2 flex-wrap mb-6">
             {["All", "Private", "Public"].map((option, i) => (
               <button
@@ -185,86 +235,56 @@ export function PersonalView({
         </>
       ) : (
         <section className="max-w-2xl mx-auto my-10">
-          <h2>
+          <h2>{pt ? "Meus projetos" : "My repositories"}</h2>
+          <p className="my-3">
             {pt
-              ? "Acesse seus projetos privados"
-              : "Include your private repositories"}
-          </h2>
-          <p className="mt-3">
-            {pt
-              ? "Use um token de curta duração. Selecione sua conta e os repositórios desejados. Em Add permissions, marque Metadata como Read-only e salve. Confira se a permissão foi mantida."
-              : "Choose your account and repositories. Under Add permissions, select Metadata (read-only) and verify it after saving. Use a short-lived token."}
+              ? "Entre com o GitHub e escolha quais repositórios privados incluir. O GitPulse precisa apenas da leitura de metadados. Os nomes privados começam ocultos."
+              : "Sign in with GitHub and choose which private repositories to include. GitPulse needs read-only metadata. Private names start hidden."}
           </p>
-          <a
-            className="inline-block my-4 underline"
-            href="https://github.com/settings/personal-access-tokens/new"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {pt
-              ? "Criar token de acesso refinado no GitHub"
-              : "Create a fine-grained token on GitHub"}{" "}
-            ↗
-          </a>
-          <form
-            autoComplete="off"
-            className="grid gap-3 my-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const field = e.currentTarget.elements.namedItem(
-                "credential",
-              ) as HTMLInputElement;
-              const token = field.value.trim();
-              field.value = "";
-              const current = new AbortController();
-              controller.current = current;
-              wait(true);
-              fail("");
-              try {
-                const result = await loadPersonal(token, current.signal);
-                if (!current.signal.aborted) set(result);
-              } catch (e) {
-                if (!current.signal.aborted)
-                  fail(
-                    e instanceof TypeError
-                      ? "Network error. Check your connection."
-                      : (e as Error).message,
-                  );
-              } finally {
-                if (!current.signal.aborted) wait(false);
-              }
-            }}
-          >
-            <label>
-              <LockKeyhole />
-              <input
-                name="credential"
-                aria-label={
-                  pt ? "Token de acesso refinado" : "Fine-grained token"
-                }
-                type="password"
-                autoComplete="new-password"
-                placeholder="github_pat_…"
-                required
-                disabled={busy}
-                spellCheck={false}
-              />
-            </label>
-            <button disabled={busy} className="blue">
+          {error && (
+            <p role="alert" className="mb-3">
+              {error === "denied"
+                ? pt
+                  ? "Autorização cancelada."
+                  : "Authorization cancelled."
+                : error === "expired"
+                  ? pt
+                    ? "A sessão expirou ou o acesso foi revogado."
+                    : "Session expired or access revoked."
+                  : pt
+                    ? "Não foi possível conectar ao GitHub. Tente novamente mais tarde."
+                    : "Could not connect to GitHub. Try again later."}
+            </p>
+          )}
+          {location.hostname.endsWith(".github.io") ? (
+            <p>
+              {pt
+                ? "Login indisponível no momento."
+                : "Login currently unavailable."}
+            </p>
+          ) : (
+            <button className="blue" disabled={busy} onClick={login}>
               {busy
                 ? pt
-                  ? "Carregando…"
-                  : "Loading…"
+                  ? "Conectando…"
+                  : "Connecting…"
                 : pt
-                  ? "Carregar meus projetos"
-                  : "Load my repositories"}
+                  ? "Entrar com GitHub"
+                  : "Sign in with GitHub"}
             </button>
-          </form>
-          {error && <p role="alert">{message(error, pt)}</p>}
+          )}
           <p className="mt-4">
             {pt
-              ? "O token vai diretamente ao GitHub e não é salvo pelo GitPulse. Encerre a sessão para limpar os resultados. Para revogar o token, acesse o GitHub."
-              : "The token goes directly to GitHub. GitPulse stores no token. End the session to clear results. Revoke the token separately on GitHub."}
+              ? "A sessão termina em até 15 minutos."
+              : "Sessions last up to 15 minutes."}{" "}
+            <a
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+              href="https://github.com/settings/apps/authorizations"
+            >
+              {pt ? "Revisar autorizações" : "Review authorizations"} ↗
+            </a>
           </p>
         </section>
       )}

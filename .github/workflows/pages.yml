@@ -18,6 +18,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_AUTH_ORIGIN: ${{ vars.GITPULSE_AUTH_ORIGIN }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -35,4 +37,3 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@v4
-

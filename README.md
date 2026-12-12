@@ -22,11 +22,18 @@ Enter a GitHub username and select **Analyze**. Choose **Compare** to add a seco
 
 ## My repos — private session
 
-1. Select **My repos** and open the [fine-grained token settings](https://github.com/settings/personal-access-tokens/new).
-2. Choose your personal account, a short expiration and selected repositories. Under **Add permissions**, explicitly select **Metadata (read-only)**. After saving, verify the grant summary lists your repositories and read access to metadata. No account permissions are needed.
-3. Enter the token directly in GitPulse and select **Load my repositories**. Never send a token in chat, an issue or a URL.
+1. Select **My repos** and **Sign in with GitHub** on the hosted service. Verify the app name and requested permissions on GitHub.
+2. Use **Select repositories** to install the GitHub App on your personal account. Grant read-only metadata access to the repositories you want included. For an existing installation, use **Manage access**.
+3. Return to the dashboard and select **Refresh**. Totals cover accessible repositories you own. Private names and links start hidden, but the browser receives metadata including names. Sharing, comparison and export are disabled in this view.
 
-The browser requests the authenticated account and its owned repositories directly from GitHub. Private totals depend on token access. GitPulse does not save the token or cache private results. Share, compare and PNG export are unavailable in this view. End the session or reload to clear it. Private names and links are hidden by default, including in highlights. While hidden, search only matches public repositories. Counts, dates and languages remain visible. Use **Show private names** to reveal names. The view closes after five idle minutes or 15 minutes total. This does not revoke the token. [Revoke the token on GitHub](https://github.com/settings/personal-access-tokens) if you no longer need it.
+The service processes metadata in memory. It uses OAuth state, PKCE and an HttpOnly, Secure, SameSite=Lax cookie over HTTPS. A separate tab identifier prevents a stale tab from fetching another session. GitHub tokens stay on the server. The browser checks access every minute while the dashboard is open. End the session explicitly when done. The server expires sessions after five idle minutes or 15 minutes total and attempts to revoke the token on logout or expiry. A restart clears memory and can interrupt revocation. To withdraw access, [review GitHub authorizations](https://github.com/settings/apps/authorizations) and [manage installations](https://github.com/settings/installations). Older personal tokens must be [revoked separately](https://github.com/settings/personal-access-tokens).
+
+## Hosting OAuth
+
+- Deploy one Node 24 instance with `render.yaml` or a free Render web service. Build with `npm ci --include=dev && npm run build` and start with `npm start`. The app uses `RENDER_EXTERNAL_URL` or an explicit `APP_ORIGIN` without a trailing slash. Local development defaults to `http://127.0.0.1:5192`. Sessions do not survive service restarts.
+- Register a public GitHub App with the service URL as homepage and `/oauth/callback` on that origin as callback. Keep user token expiration enabled. Disable webhooks and authorization during installation. Request only repository Metadata read access.
+- Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `GITHUB_APP_SLUG` in the server environment. Keep secrets out of Vite variables, source control and logs. Check `/health` for configuration presence, then verify an actual login at `/gitpulse/`.
+- After testing, set the GitHub Actions repository variable `GITPULSE_AUTH_ORIGIN` to the verified HTTPS origin and rebuild Pages. Pages handles public searches and links to the service. The hosted frontend calls its own backend.
 
 ## Reading the charts
 
@@ -47,7 +54,7 @@ npm ci
 npm run dev
 ```
 
-Run `npm test` for the Vitest suite and `npm run build` for type checking and production assets. Use `npm run preview` to inspect the build.
+Run `npm test` for frontend and Node integration tests and `npm run build` for type checking and production assets. Use `npm run preview` to inspect the build.
 
 React and TypeScript power the dashboard. Recharts renders the graphs, Framer Motion handles transitions and Tailwind CSS supports the responsive layout. Canvas generates the PNG locally.
 
