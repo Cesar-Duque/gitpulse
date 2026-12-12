@@ -30,32 +30,38 @@ export async function loadPersonal(token: string, signal: AbortSignal) {
   const { login, name, bio, followers, avatar_url, html_url, created_at } =
     await read<User>("");
   const repos: Repo[] = [];
-  for (let page = 1; ; page++) {
-    const items = await read<OwnedRepo[]>(
-      "/repos?affiliation=owner&visibility=all&per_page=100&page=" + page,
-    );
-    for (const r of items) {
-      if (r.owner.login.toLowerCase() !== login.toLowerCase()) continue;
-      const {
-        name,
-        language,
-        stargazers_count,
-        forks_count,
-        created_at,
-        html_url,
-        private: isPrivate,
-      } = r;
-      repos.push({
-        name,
-        language,
-        stargazers_count,
-        forks_count,
-        created_at,
-        html_url,
-        private: isPrivate,
-      });
+  for (const visibility of ["private", "public"]) {
+    for (let page = 1; ; page++) {
+      const items = await read<OwnedRepo[]>(
+        "/repos?affiliation=owner&visibility=" +
+          visibility +
+          "&per_page=100&page=" +
+          page,
+      );
+      for (const r of items) {
+        if (r.private !== (visibility === "private")) continue;
+        if (r.owner.login.toLowerCase() !== login.toLowerCase()) continue;
+        const {
+          name,
+          language,
+          stargazers_count,
+          forks_count,
+          created_at,
+          html_url,
+          private: isPrivate,
+        } = r;
+        repos.push({
+          name,
+          language,
+          stargazers_count,
+          forks_count,
+          created_at,
+          html_url,
+          private: isPrivate,
+        });
+      }
+      if (items.length < 100) break;
     }
-    if (items.length < 100) break;
   }
   return {
     user: { login, name, bio, followers, avatar_url, html_url, created_at },

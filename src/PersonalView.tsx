@@ -2,7 +2,7 @@ import { flushSync } from "react-dom";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LockKeyhole, X } from "lucide-react";
 import { loadPersonal } from "./personal";
-import type { Profile } from "./api";
+import { summarize, type Profile } from "./api";
 
 export function PersonalView({
   close,
@@ -11,6 +11,7 @@ export function PersonalView({
   close: () => void;
   render: (p: Profile) => ReactNode;
 }) {
+  const [filter, choose] = useState("All");
   const [data, set] = useState<Awaited<ReturnType<typeof loadPersonal>>>();
   const [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -49,14 +50,73 @@ export function PersonalView({
             <p>
               {data.privateCount
                 ? "Only repositories owned by you and accessible to this token are counted."
-                : "No private repositories returned. Check the resource owner and repository selection on GitHub."}
+                : "GitHub returned no owned private repositories for this token."}
             </p>
             <p>
               Sharing, comparison and PNG export are disabled. This view closes
               after 15 minutes.
             </p>
           </section>
-          {render(data)}
+          {!data.privateCount && (
+            <section role="alert" className="mb-4">
+              <h2>Check access for @{data.user.login}</h2>
+              <p>
+                In{" "}
+                <a
+                  className="underline"
+                  target="_blank"
+                  rel="noreferrer"
+                  href="https://github.com/settings/personal-access-tokens"
+                >
+                  token settings
+                </a>
+                , verify Resource owner is {data.user.login}, Repository access
+                includes private repositories and Metadata has read access.
+                Organization and collaborator repositories are excluded.
+              </p>
+              <button
+                className="mt-3"
+                onClick={() => {
+                  choose("All");
+                  set(undefined);
+                }}
+              >
+                Try another token
+              </button>
+            </section>
+          )}
+          <div className="flex gap-2 flex-wrap mb-6">
+            {["All", "Private", "Public"].map((option, i) => (
+              <button
+                key={option}
+                aria-pressed={filter === option}
+                className={filter === option ? "blue" : ""}
+                onClick={() => choose(option)}
+              >
+                {option} (
+                {
+                  [
+                    data.total,
+                    data.privateCount,
+                    data.total - data.privateCount,
+                  ][i]
+                }
+                )
+              </button>
+            ))}
+          </div>
+          {render(
+            filter === "All"
+              ? data
+              : {
+                  user: data.user,
+                  ...summarize(
+                    data.ranked.filter(
+                      (r) => r.private === (filter === "Private"),
+                    ),
+                  ),
+                },
+          )}
         </>
       ) : (
         <section className="max-w-2xl mx-auto my-10">

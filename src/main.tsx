@@ -46,7 +46,7 @@ function Dashboard({
   personal?: boolean;
 }) {
   const { user: u, languages, history, ranked } = p;
-  const [all, expand] = useState(false);
+  const [all, expand] = useState(personal);
   const known = languages.reduce((n, x) => n + x.value, 0);
   const gradient = "gradient-" + u.login;
   return (
@@ -223,7 +223,7 @@ function Dashboard({
         <div className="flex justify-between items-center">
           <h2>
             <Star />
-            Top repositories
+            {personal ? "Repositories" : "Top repositories"}
           </h2>
           {ranked.length > 5 && (
             <button className="plain" onClick={() => expand(!all)}>

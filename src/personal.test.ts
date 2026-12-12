@@ -24,6 +24,7 @@ test("keeps private results out of the public cache and drops extra fields", asy
         { ...repo, private: false },
       ]),
     )
+    .mockResolvedValueOnce(Response.json([{ ...repo, private: false }]))
     .mockResolvedValueOnce(Response.json(owner))
     .mockResolvedValueOnce(Response.json([]));
   vi.stubGlobal("fetch", fetcher);
@@ -38,14 +39,16 @@ test("keeps private results out of the public cache and drops extra fields", asy
     redirect: "error",
     headers: { Authorization: "Bearer " + example },
   });
-  expect(fetcher.mock.calls[2][1].headers).toBeUndefined();
+  expect(fetcher.mock.calls[3][1].headers).toBeUndefined();
 });
 test("private pagination", async () => {
   const f = vi
     .fn()
+
     .mockResolvedValueOnce(Response.json(owner))
     .mockResolvedValueOnce(Response.json(Array(100).fill(repo)))
-    .mockResolvedValueOnce(Response.json([repo]));
+    .mockResolvedValueOnce(Response.json([repo]))
+    .mockResolvedValueOnce(Response.json([]));
   vi.stubGlobal("fetch", f);
   expect((await loadPersonal(example, signal)).privateCount).toBe(101);
   expect(f.mock.calls[2][0]).toContain("page=2");
@@ -59,4 +62,18 @@ test("rejects classic tokens locally", async () => {
 test("redacts remote errors", async () => {
   vi.stubGlobal("fetch", async () => new Response("fixture", { status: 401 }));
   await expect(loadPersonal(example, signal)).rejects.toThrow("Token rejected");
+});
+
+test("queries private and public independently without silently counting public as private", async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(owner))
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json([{ ...repo, private: false }]));
+  vi.stubGlobal("fetch", f);
+  const p = await loadPersonal(example, signal);
+  expect(p.privateCount).toBe(0);
+  expect(p.total).toBe(1);
+  expect(f.mock.calls[1][0]).toContain("visibility=private");
+  expect(f.mock.calls[2][0]).toContain("visibility=public");
 });
