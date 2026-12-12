@@ -12,13 +12,21 @@ Explore a public GitHub profile, compare two developers and download a 1200 × 6
 
 Enter a GitHub username and select **Analyze**. Choose **Compare** to add a second username. **Share** copies a link to the current results. Use the sun or moon button to switch themes.
 
+## My repos — private session
+
+1. Select **My repos** and open the [fine-grained token settings](https://github.com/settings/personal-access-tokens/new).
+2. Choose your personal account, a short expiration and selected repositories. Keep only **Metadata (read-only)**. No account permissions are needed.
+3. Enter the token directly in GitPulse and select **Load my repositories**. Never send a token in chat, an issue or a URL.
+
+The browser requests the authenticated account and its owned repositories directly from GitHub. Private totals depend on token access. GitPulse does not save the token or cache private results. Share, compare and PNG export are unavailable in this view. End the session or reload to clear it. The view expires after 15 minutes. [Revoke the token on GitHub](https://github.com/settings/personal-access-tokens) if you no longer need it.
+
 ## Reading the charts
 
 - The dashboard includes public repositories owned by the account, including forks and archives. It sums their stars and forks. Rankings sort by stars, then forks.
 - The timeline groups currently public repositories by creation year. It does not measure commits or deleted projects.
 - Each repository with a primary language contributes one vote. The chart groups smaller categories into Other when there are more than six languages.
 
-GitPulse requests public data directly from the GitHub REST API without a token. Each profile requires a user request and one request per page of up to 100 repositories, plus an empty page for exact multiples. Results stay in memory for five minutes. GitHub may temporarily limit requests from shared networks.
+In public mode GitPulse requests public data directly from the GitHub REST API without a token. Each profile requires a user request and one request per page of up to 100 repositories, plus an empty page for exact multiples. Results stay in memory for five minutes. GitHub may temporarily limit requests from shared networks.
 
 ## Development
 

@@ -1,4 +1,5 @@
 export type Repo = {
+  private?: boolean;
   name: string;
   language: string | null;
   stargazers_count: number;
@@ -6,7 +7,7 @@ export type Repo = {
   created_at: string;
   html_url: string;
 };
-type User = {
+export type User = {
   login: string;
   name: string | null;
   bio: string | null;

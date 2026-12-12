@@ -10,5 +10,18 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), tailwind()],
+  plugins: [
+    react(),
+    tailwind(),
+    {
+      name: "vite-dev-react-refresh",
+      apply: "serve",
+      transformIndexHtml(html) {
+        return html.replace(
+          "script-src 'self';",
+          "script-src 'self' 'unsafe-inline';",
+        );
+      },
+    },
+  ],
 });

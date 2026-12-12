@@ -1,3 +1,6 @@
+import { PersonalView } from "./PersonalView";
+import { LockKeyhole } from "lucide-react";
+import { useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect } from "react";
 import {
@@ -35,7 +38,13 @@ import { load, colors, type Profile } from "./api";
 import { download } from "./card";
 import "./style.css";
 
-function Dashboard({ p }: { p: Profile }) {
+function Dashboard({
+  p,
+  personal = false,
+}: {
+  p: Profile;
+  personal?: boolean;
+}) {
   const { user: u, languages, history, ranked } = p;
   const [all, expand] = useState(false);
   const known = languages.reduce((n, x) => n + x.value, 0);
@@ -67,10 +76,12 @@ function Dashboard({ p }: { p: Profile }) {
           </div>
           {u.bio && <p>{u.bio}</p>}
         </div>
-        <button className="ml-auto" onClick={() => download(p)}>
-          <Download />
-          Export PNG
-        </button>
+        {!personal && (
+          <button className="ml-auto" onClick={() => download(p)}>
+            <Download />
+            Export PNG
+          </button>
+        )}
       </div>
       <div className="stats grid grid-cols-2 sm:grid-cols-4">
         {(
@@ -98,7 +109,10 @@ function Dashboard({ p }: { p: Profile }) {
             <ChartNoAxesCombined />
             Repository growth
           </h2>
-          <p>Public repositories by creation year</p>
+          <p>
+            {personal ? "Your repositories" : "Public repositories"} by creation
+            year
+          </p>
           <div className="chart">
             {history.length ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -151,7 +165,7 @@ function Dashboard({ p }: { p: Profile }) {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <p>No public repositories.</p>
+              <p>No repositories found.</p>
             )}
           </div>
         </section>
@@ -220,7 +234,9 @@ function Dashboard({ p }: { p: Profile }) {
         {(all ? ranked : ranked.slice(0, 5)).map((r, i) => (
           <a key={r.name} className="row" href={r.html_url}>
             <small>{i + 1}</small>
-            <b>{r.name}</b>
+            <b>
+              {r.name} {r.private && <small className="block">Private</small>}
+            </b>
             <span>{r.language}</span>
             <span>
               <Star />
@@ -233,7 +249,7 @@ function Dashboard({ p }: { p: Profile }) {
             <ArrowUpRight />
           </a>
         ))}
-        {!p.total && <p>No public repositories.</p>}
+        {!p.total && <p>No repositories found.</p>}
       </section>
     </motion.div>
   );
@@ -243,6 +259,8 @@ function params() {
   return [q.get("user") || "Cesar-Duque", q.get("compare") || ""];
 }
 function App() {
+  const [personal, privateMode] = useState(false);
+  const close = useCallback(() => privateMode(false), []);
   const [dark, theme] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -324,89 +342,102 @@ function App() {
         </div>
       </header>
       <main className="wrap">
-        <form
-          className="flex items-center gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            go(name.trim(), compare ? second.trim() : "");
-          }}
-        >
-          <label>
-            <Search />
-            <input
-              required
-              pattern="[a-zA-Z0-9\-]{1,39}"
-              value={name}
-              aria-label="GitHub username"
-              placeholder="GitHub username"
-              onChange={(e) => input(e.target.value)}
-            />
-          </label>
-          {compare && (
-            <label>
-              <GitCompareArrows />
-              <input
-                required
-                autoFocus
-                pattern="[a-zA-Z0-9\-]{1,39}"
-                aria-label="Second username"
-                value={second}
-                placeholder="Second username"
-                onChange={(e) => other(e.target.value)}
-              />
-            </label>
-          )}
-          <button className="blue">
-            {compare ? "Compare profiles" : "Analyze"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              toggle(!compare);
-              if (compare) {
-                other("");
-                input(names[0]);
-                go(names[0], "");
-              }
-            }}
-          >
-            {compare ? (
-              <>
-                <X />
-                Cancel
-              </>
-            ) : (
-              <>
-                <GitCompareArrows />
-                Compare
-              </>
-            )}
-          </button>
-          <button type="button" onClick={share}>
-            <Link2 />
-            {notice || "Share"}
-          </button>
-        </form>
-        {error ? (
-          <section role="alert">
-            {error}
-            <button className="mt-3" onClick={() => submit([...names])}>
-              Retry
-            </button>
-          </section>
-        ) : profiles.length ? (
-          <div className={profiles.length > 1 ? "pair" : ""}>
-            {profiles.map((p, i) => (
-              <Dashboard key={p.user.login + i} p={p} />
-            ))}
-          </div>
+        {personal ? (
+          <PersonalView
+            close={close}
+            render={(p) => <Dashboard p={p} personal />}
+          />
         ) : (
-          <section role="status">Loading public GitHub data…</section>
+          <>
+            <form
+              className="flex items-center gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                go(name.trim(), compare ? second.trim() : "");
+              }}
+            >
+              <label>
+                <Search />
+                <input
+                  required
+                  pattern="[a-zA-Z0-9\-]{1,39}"
+                  value={name}
+                  aria-label="GitHub username"
+                  placeholder="GitHub username"
+                  onChange={(e) => input(e.target.value)}
+                />
+              </label>
+              {compare && (
+                <label>
+                  <GitCompareArrows />
+                  <input
+                    required
+                    autoFocus
+                    pattern="[a-zA-Z0-9\-]{1,39}"
+                    aria-label="Second username"
+                    value={second}
+                    placeholder="Second username"
+                    onChange={(e) => other(e.target.value)}
+                  />
+                </label>
+              )}
+              <button className="blue">
+                {compare ? "Compare profiles" : "Analyze"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  toggle(!compare);
+                  if (compare) {
+                    other("");
+                    input(names[0]);
+                    go(names[0], "");
+                  }
+                }}
+              >
+                {compare ? (
+                  <>
+                    <X />
+                    Cancel
+                  </>
+                ) : (
+                  <>
+                    <GitCompareArrows />
+                    Compare
+                  </>
+                )}
+              </button>
+              <button type="button" onClick={() => privateMode(true)}>
+                <LockKeyhole />
+                My repos
+              </button>
+              <button type="button" onClick={share}>
+                <Link2 />
+                {notice || "Share"}
+              </button>
+            </form>
+            {error ? (
+              <section role="alert">
+                {error}
+                <button className="mt-3" onClick={() => submit([...names])}>
+                  Retry
+                </button>
+              </section>
+            ) : profiles.length ? (
+              <div className={profiles.length > 1 ? "pair" : ""}>
+                {profiles.map((p, i) => (
+                  <Dashboard key={p.user.login + i} p={p} />
+                ))}
+              </div>
+            ) : (
+              <section role="status">Loading public GitHub data…</section>
+            )}
+            <footer>
+              GitHub public data · Includes forks and archived repositories ·
+              Cached for 5 minutes
+            </footer>
+          </>
         )}
-        <footer>
-          GitHub public data · Includes forks and archived repositories · Cached
-          for 5 minutes
-        </footer>
       </main>
     </>
   );
